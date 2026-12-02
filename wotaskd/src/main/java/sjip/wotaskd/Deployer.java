@@ -254,6 +254,8 @@ public class Deployer {
 			throw new IOException( path + " is a symbolic link — refusing to delete through it" );
 		}
 
+		// The lambda can only throw unchecked, so the IOException is unwrapped again on the way out:
+		// callers (pruning in particular) catch IOException, and a wrapped one would escape them
 		try( Stream<Path> walk = Files.walk( path ) ) {
 			walk.sorted( Comparator.reverseOrder() ).forEach( p -> {
 				try {
@@ -263,6 +265,9 @@ public class Deployer {
 					throw new UncheckedIOException( e );
 				}
 			} );
+		}
+		catch( final UncheckedIOException e ) {
+			throw e.getCause();
 		}
 	}
 }
